@@ -154,7 +154,7 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',a
 }));
 
 const KEY='mk-ads-groups';
-function loadGroups(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function loadGroups(){try{const s=localStorage.getItem(KEY);return s===null?[{name:'قروب 1',link:'https://chat.whatsapp.com/KiJruzRxwXV5dvehrrPORD'}]:(JSON.parse(s)||[])}catch(e){return[{name:'قروب 1',link:'https://chat.whatsapp.com/KiJruzRxwXV5dvehrrPORD'}]}}
 function saveGroups(g){localStorage.setItem(KEY,JSON.stringify(g))}
 function renderGroups(){
   const g=loadGroups(), el=document.getElementById('groups');
