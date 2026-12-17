@@ -46,7 +46,7 @@ footer a{color:var(--gold2);text-decoration:none;font-weight:700}
 </header>
 
 <h2>📣 الإعلانات الجاهزة</h2>
-<p class="hint">انسخ النص والصقه في القروب، أو دوس مشاركة واتساب واختار القروب. النصوص متنوعة عشان ما تبان مكررة.</p>
+<p class="hint">دوس «انشر في القروب»: النص بيتنسخ والقروب بيفتح طوالي، الصق ودوس إرسال. بدون اختيار.</p>
 <div id="ads"></div>
 
 <h2>👥 قروباتي</h2>
@@ -55,7 +55,7 @@ footer a{color:var(--gold2);text-decoration:none;font-weight:700}
   <input id="gName" placeholder="اسم القروب (مثال: سودانيين القاهرة)" required>
   <input id="gLink" placeholder="رابط دعوة القروب https://chat.whatsapp.com/..." required dir="ltr" style="text-align:left">
   <button class="btn-copy" type="submit">➕ إضافة القروب</button>
-  <p class="hint">القروبات بتتحفظ في متصفح تلفونك، ما بتطلع برة. لكل قروب زر فتح، وبعده الصق الإعلان المنسوخ.</p>
+  <p class="hint">القروبات بتتحفظ في متصفح تلفونك. كل قروب بيظهر ليه زر نشر في كل إعلان.</p>
 </form>
 
 <footer>
@@ -133,39 +133,50 @@ MK Travel بيحجز ليك فنادق عالمية بأسعار منافسة:
 📲 واتساب: +249925542434`}
 ];
 
-const adsEl = document.getElementById('ads');
-ADS.forEach((ad,i)=>{
-  const card=document.createElement('div');card.className='card';
-  card.innerHTML='<h3></h3><div class="ad-text"></div><div class="btns"><button class="btn-copy" data-copy="'+i+'">📋 نسخ النص</button><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(ad.text)+'">💬 مشاركة واتساب</a></div>';
-  card.querySelector('h3').textContent=ad.title;
-  card.querySelector('.ad-text').textContent=ad.text;
-  adsEl.appendChild(card);
-});
-
+const DEFAULT_GROUPS=[{name:"قروب 1",link:"https://chat.whatsapp.com/KiJruzRxwXV5dvehrrPORD"}];
+const KEY='mk-ads-groups';
+function loadUserGroups(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function saveGroups(g){localStorage.setItem(KEY,JSON.stringify(g))}
+function allGroups(){return DEFAULT_GROUPS.concat(loadUserGroups())}
 const toast=document.getElementById('toast');
 function showToast(msg){toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800)}
-document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
-  const text=ADS[+b.dataset.copy].text;
-  try{await navigator.clipboard.writeText(text);showToast('اتنسخ ✅ الصقه في القروب')}
-  catch(e){
-    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
-    ta.select();document.execCommand('copy');ta.remove();showToast('اتنسخ ✅ الصقه في القروب');
-  }
-}));
-
-const KEY='mk-ads-groups';
-function loadGroups(){try{const s=localStorage.getItem(KEY);return s===null?[{name:'قروب 1',link:'https://chat.whatsapp.com/KiJruzRxwXV5dvehrrPORD'}]:(JSON.parse(s)||[])}catch(e){return[{name:'قروب 1',link:'https://chat.whatsapp.com/KiJruzRxwXV5dvehrrPORD'}]}}
-function saveGroups(g){localStorage.setItem(KEY,JSON.stringify(g))}
+async function copyText(text){
+  try{await navigator.clipboard.writeText(text)}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}
+}
+function renderAds(){
+  const adsEl=document.getElementById('ads');adsEl.innerHTML='';
+  ADS.forEach((ad,i)=>{
+    const card=document.createElement('div');card.className='card';
+    let btns='<button class="btn-copy" data-copy="'+i+'">📋 نسخ النص</button>';
+    allGroups().forEach((grp,gi)=>{
+      btns+='<button class="btn-wa" data-publish="'+i+'" data-group="'+gi+'">📤 انشر في '+grp.name.replace(/</g,"&lt;")+'</button>';
+    });
+    card.innerHTML='<h3></h3><div class="ad-text"></div><div class="btns">'+btns+'</div>';
+    card.querySelector('h3').textContent=ad.title;
+    card.querySelector('.ad-text').textContent=ad.text;
+    adsEl.appendChild(card);
+  });
+  document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+    await copyText(ADS[+b.dataset.copy].text);showToast('اتنسخ ✅ الصقه في القروب');
+  }));
+  document.querySelectorAll('[data-publish]').forEach(b=>b.addEventListener('click',async()=>{
+    const grp=allGroups()[+b.dataset.group];
+    await copyText(ADS[+b.dataset.publish].text);
+    showToast('اتنسخ ✅ الصق وارسل');
+    window.open(grp.link,'_blank');
+  }));
+}
 function renderGroups(){
-  const g=loadGroups(), el=document.getElementById('groups');
-  if(!g.length){el.innerHTML='<div class="empty">لسه ما في قروبات.<br>ضيف أول قروب من تحت، وبعدها النشر بيبقى: نسخ الإعلان ← فتح القروب ← لصق وإرسال.</div>';return}
+  const g=allGroups(), el=document.getElementById('groups');
   el.innerHTML='';
   g.forEach((grp,i)=>{
     const row=document.createElement('div');row.className='group-row';
-    row.innerHTML='<span class="name"></span><a class="open" target="_blank" rel="noopener">فتح القروب</a><button class="del" title="حذف">🗑</button>';
+    row.innerHTML='<span class="name"></span><a class="open" target="_blank" rel="noopener">فتح القروب</a>'+(i>=DEFAULT_GROUPS.length?'<button class="del" title="حذف">🗑</button>':'');
     row.querySelector('.name').textContent=grp.name;
     row.querySelector('.open').href=grp.link;
-    row.querySelector('.del').addEventListener('click',()=>{const arr=loadGroups();arr.splice(i,1);saveGroups(arr);renderGroups();showToast('اتحذف القروب')});
+    const del=row.querySelector('.del');
+    if(del)del.addEventListener('click',()=>{const arr=loadUserGroups();arr.splice(i-DEFAULT_GROUPS.length,1);saveGroups(arr);renderGroups();renderAds();showToast('اتحذف القروب')});
     el.appendChild(row);
   });
 }
@@ -175,9 +186,10 @@ document.getElementById('addForm').addEventListener('submit',e=>{
   let link=document.getElementById('gLink').value.trim();
   if(!name||!link)return;
   if(!/^https?:\/\//i.test(link))link='https://'+link;
-  const g=loadGroups();g.push({name,link});saveGroups(g);renderGroups();
+  const g=loadUserGroups();g.push({name,link});saveGroups(g);renderGroups();renderAds();
   e.target.reset();showToast('اتضاف القروب ✅');
 });
+renderAds();
 renderGroups();
 </script>
 </body>
